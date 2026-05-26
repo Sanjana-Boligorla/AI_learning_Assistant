@@ -166,14 +166,23 @@ def load_app():
         return None, str(e)
 
 
-@st.cache_data(show_spinner=False)
-def get_chroma_count():
-    """Return the number of documents in ChromaDB."""
+def get_chroma_count() -> int:
+    """Return the number of documents in ChromaDB (never cached — needs live count)."""
     try:
         from retrieval.vector_store import get_collection
         return get_collection().count()
     except Exception:
         return 0
+
+
+@st.cache_resource(show_spinner=False)
+def run_auto_ingest() -> dict:
+    """
+    Run document ingestion exactly once per app session (cached by st.cache_resource).
+    Uses ingest_silent() so there are no Rich console calls or sys.exit() inside Streamlit.
+    """
+    from ingest import ingest_silent
+    return ingest_silent()
 
 
 # ── Agent Step Definitions ────────────────────────────────────────────────────
@@ -391,7 +400,7 @@ def render_sidebar():
         if chroma_count > 0:
             st.success(f"✅ ChromaDB: {chroma_count} chunks")
         else:
-            st.warning("⚠️ ChromaDB empty — run `python ingest.py`")
+            st.info("⏳ ChromaDB empty — auto-ingestion will run on startup")
 
         st.markdown("---")
 
@@ -680,13 +689,27 @@ def main():
         st.info("Please check your `.env` file and ensure `OPENAI_API_KEY` is set.")
         st.stop()
 
-    # ── ChromaDB check ────────────────────────────────────────────────────────
+    # ── Auto-Ingestion (runs once on first startup if ChromaDB is empty) ─────
     chroma_count = get_chroma_count()
     if chroma_count == 0:
-        st.warning("⚠️ ChromaDB is empty. Please run `python ingest.py` first.")
-        with st.expander("How to ingest documents"):
-            st.code("python ingest.py", language="bash")
-        st.stop()
+        with st.status("📚 First-time setup: ingesting documents into ChromaDB…", expanded=True) as status:
+            st.write("Loading and chunking data files from `./data/`…")
+            ingest_result = run_auto_ingest()
+            if ingest_result.get("success"):
+                n = ingest_result["total_chunks"]
+                files = ingest_result["files_processed"]
+                st.write(f"✅ Ingested **{n} chunks** from {len(files)} file(s): {', '.join(files)}")
+                status.update(label=f"✅ Ingestion complete — {n} chunks ready!", state="complete", expanded=False)
+                # Rerun so the rest of the app picks up the freshly-populated collection
+                st.rerun()
+            else:
+                err = ingest_result.get("error", "Unknown error")
+                status.update(label="❌ Ingestion failed", state="error", expanded=True)
+                st.error(f"Auto-ingestion failed: {err}")
+                st.info("You can still try running `python ingest.py` manually in your terminal.")
+                st.stop()
+    # Re-read count after potential ingest
+    chroma_count = get_chroma_count()
 
     # ── Query Input ───────────────────────────────────────────────────────────
     prefill = st.session_state.pop("prefill_query", "") if "prefill_query" in st.session_state else ""

@@ -146,6 +146,9 @@ def ingest_all(data_dir: str = DATA_DIR) -> None:
     """
     Main ingestion function. Loads all .txt and .pdf files from data_dir,
     chunks them, and stores them in ChromaDB.
+
+    This is the CLI entry-point (uses Rich console output).
+    For programmatic / Streamlit usage call ``ingest_silent()`` instead.
     """
     # Validate config
     try:
@@ -263,6 +266,83 @@ def ingest_all(data_dir: str = DATA_DIR) -> None:
             border_style="green",
         )
     )
+
+
+def ingest_silent(data_dir: str = DATA_DIR) -> dict:
+    """
+    Programmatic ingestion with no Rich console output and no sys.exit calls.
+    Safe to call from Streamlit or any other Python code.
+
+    Returns a result dict:
+        {
+            "success": bool,
+            "total_chunks": int,
+            "files_processed": list[str],
+            "error": str | None,
+        }
+    """
+    result: dict = {"success": False, "total_chunks": 0, "files_processed": [], "error": None}
+
+    try:
+        config.validate_config()
+    except EnvironmentError as e:
+        result["error"] = f"Config error: {e}"
+        return result
+
+    if not os.path.exists(data_dir):
+        result["error"] = f"Data directory not found: {data_dir}"
+        return result
+
+    supported_extensions = {".txt", ".pdf"}
+    files: list[str] = [
+        f for f in os.listdir(data_dir)
+        if os.path.splitext(f)[1].lower() in supported_extensions
+    ]
+
+    if not files:
+        result["error"] = f"No .txt or .pdf files found in '{data_dir}'"
+        return result
+
+    all_chunks: list[dict] = []
+
+    for filename in files:
+        filepath = os.path.join(data_dir, filename)
+        ext = os.path.splitext(filename)[1].lower()
+
+        try:
+            if ext == ".txt":
+                content = load_txt_file(filepath)
+            elif ext == ".pdf":
+                content = load_pdf_file(filepath)
+            else:
+                continue
+
+            if not content.strip():
+                logger.warning(f"Empty content for file: {filename}")
+                continue
+
+            chunks = _chunk_text(content, source=filename)
+            all_chunks.extend(chunks)
+            result["files_processed"].append(filename)
+            logger.info(f"[Ingest] {filename}: {len(content)} chars → {len(chunks)} chunks")
+
+        except Exception as e:
+            logger.error(f"[Ingest] Failed to process '{filename}': {e}")
+
+    if not all_chunks:
+        result["error"] = "No chunks were generated. Check your data files."
+        return result
+
+    try:
+        ingest_documents(all_chunks)
+    except Exception as e:
+        result["error"] = f"Ingestion into ChromaDB failed: {e}"
+        logger.exception("Ingestion error")
+        return result
+
+    result["success"] = True
+    result["total_chunks"] = len(all_chunks)
+    return result
 
 
 if __name__ == "__main__":
