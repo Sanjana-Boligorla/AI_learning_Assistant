@@ -1,0 +1,42 @@
+Transformers: The Architecture That Revolutionized AI
+
+Introduction
+The Transformer architecture, introduced in the landmark 2017 paper "Attention Is All You Need" by Vaswani et al., has fundamentally changed the landscape of natural language processing and artificial intelligence. Unlike previous sequence-to-sequence models that relied on recurrent neural networks (RNNs) or convolutional layers, Transformers are built entirely on attention mechanisms, enabling massive parallelization and superior performance on a wide range of tasks.
+
+Core Concept: Self-Attention
+At the heart of the Transformer is the self-attention mechanism, which allows every token in a sequence to directly attend to every other token, regardless of distance. This solves a key limitation of RNNs — the vanishing gradient problem for long sequences. Self-attention computes three vectors for each token: Query (Q), Key (K), and Value (V). The attention score between tokens is computed as: Attention(Q, K, V) = softmax(QK^T / sqrt(d_k)) * V, where d_k is the dimension of the key vectors.
+
+Multi-Head Attention
+Instead of computing a single attention function, Transformers use Multi-Head Attention — running h parallel attention heads, each learning different relationship patterns. The outputs are concatenated and linearly projected, allowing the model to capture diverse semantic relationships simultaneously.
+
+Positional Encoding
+Since attention is order-agnostic (it treats inputs as sets), Transformers inject positional information through Positional Encodings — sinusoidal or learned embeddings added to token embeddings to preserve sequence order.
+
+Encoder-Decoder Architecture
+The original Transformer uses an Encoder-Decoder structure:
+- Encoder: Stacks of multi-head self-attention + feed-forward layers. Processes the input sequence and builds contextual representations.
+- Decoder: Uses masked self-attention (to prevent looking ahead) + cross-attention over encoder outputs to generate the target sequence.
+
+BERT: Bidirectional Encoder
+BERT (Bidirectional Encoder Representations from Transformers) uses only the Transformer encoder. It is pre-trained on two tasks: Masked Language Modeling (MLM) — predicting randomly masked tokens — and Next Sentence Prediction (NSP). BERT learns deep bidirectional representations, making it excellent for classification, NER, and question answering.
+
+GPT: Generative Decoder
+GPT (Generative Pre-trained Transformer) uses only the Transformer decoder with causal (left-to-right) masking. It is pre-trained with a language modeling objective: predict the next token. GPT models excel at text generation, code completion, summarization, and instruction following. GPT-4 extends this to multimodal inputs.
+
+Key Advantages of Transformers
+1. Parallelization: Unlike RNNs, all tokens are processed simultaneously during training.
+2. Long-Range Dependencies: Self-attention has O(1) path length between any two tokens.
+3. Scalability: Performance improves predictably with more data, parameters, and compute (scaling laws).
+4. Transfer Learning: Pre-trained on massive corpora, then fine-tuned on downstream tasks.
+
+Applications
+Transformers power: machine translation (MarianMT), text summarization, sentiment analysis, question answering (BERT-QA), code generation (GitHub Copilot), image generation (ViT, DALL-E), and large language models (ChatGPT, Claude, Gemini).
+
+Layer Normalization and Residual Connections
+Each sub-layer in the Transformer uses a residual connection (x + SubLayer(x)) followed by Layer Normalization. This stabilizes training of deep networks by maintaining gradient flow and normalizing activations.
+
+Feed-Forward Networks
+Each attention layer is followed by a position-wise Feed-Forward Network (FFN): FFN(x) = max(0, xW1 + b1)W2 + b2. These introduce non-linearity and increase model capacity.
+
+Summary
+The Transformer's combination of self-attention, positional encoding, and feed-forward layers has set the standard for modern AI. From BERT to GPT-4, the architecture continues to evolve, driving breakthroughs in language understanding, generation, and multimodal AI.

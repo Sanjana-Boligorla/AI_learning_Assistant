@@ -1,0 +1,87 @@
+# ── Environment & Secrets ─────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ── Python ────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ── Virtual Environments ──────────────────────────────────────
+venv/
+.venv/
+env/
+ENV/
+.env/
+virtualenv/
+.virtualenvs/
+
+# ── Build / Distribution ──────────────────────────────────────
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+wheels/
+*.whl
+
+# ── Testing & Coverage ────────────────────────────────────────
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+pytest.ini
+
+# ── Vector DB / ChromaDB ──────────────────────────────────────
+chroma_db/
+
+# ── Logs ──────────────────────────────────────────────────────
+logs/
+*.log
+*.jsonl
+
+# ── Jupyter Notebooks ─────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── IDEs & Editors ────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── OS-specific ───────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Desktop.ini
+
+# ── MyPy / Type Checking ──────────────────────────────────────
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# ── Package managers ──────────────────────────────────────────
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ── Misc ──────────────────────────────────────────────────────
+*.sqlite3
+*.db

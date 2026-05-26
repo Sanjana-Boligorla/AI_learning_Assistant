@@ -1,0 +1,85 @@
+Retrieval-Augmented Generation (RAG): Architecture, Techniques, and Best Practices
+
+Introduction
+Retrieval-Augmented Generation (RAG) is an AI architecture that enhances Large Language Model (LLM) responses by dynamically retrieving relevant information from an external knowledge base before generating an answer. RAG addresses a fundamental limitation of LLMs: their knowledge is frozen at training time. By retrieving up-to-date, domain-specific documents at inference time, RAG produces more accurate, grounded, and verifiable responses.
+
+The Core RAG Pipeline
+A standard RAG system consists of two main phases:
+1. Indexing (Offline): Documents are chunked, embedded into vectors, and stored in a vector database.
+2. Retrieval + Generation (Online): Given a user query, relevant chunks are retrieved and injected into the LLM's prompt as context.
+
+Pipeline steps:
+Query → Embed Query → Vector Search → Retrieve Top-K Chunks → Augment Prompt → LLM Generation → Response
+
+Document Chunking Strategies
+How you split documents dramatically affects retrieval quality:
+- Fixed-Size Chunking: Split text every N characters or tokens with optional overlap. Simple and predictable.
+- Sentence-Level Chunking: Split on sentence boundaries for more semantic coherence.
+- Semantic Chunking: Use embedding similarity to group semantically related sentences into chunks.
+- Hierarchical Chunking: Store document summaries alongside detailed chunks; retrieve at multiple granularities.
+- Sliding Window: Use overlapping windows (e.g., 500 chars, 50-char overlap) to preserve context across chunk boundaries.
+
+Embeddings and Vector Databases
+Embeddings are dense numerical representations of text that capture semantic meaning. Similar texts cluster together in embedding space. Popular embedding models include:
+- OpenAI text-embedding-3-small / text-embedding-3-large
+- Sentence-BERT (SBERT)
+- Cohere Embed
+
+Vector databases store and index embeddings for fast approximate nearest neighbor (ANN) search:
+- ChromaDB: Lightweight, local-first, persistent vector store — ideal for prototyping.
+- Pinecone: Managed cloud vector database with filtering and namespaces.
+- Weaviate: Open-source vector DB with rich metadata filtering.
+- FAISS: Facebook's library for efficient similarity search; not a full database.
+- Qdrant: High-performance vector DB with payload filtering.
+
+Hybrid Search: Semantic + Keyword
+Pure semantic search can miss exact keyword matches. Hybrid search combines:
+- Dense Retrieval (Semantic): Embedding-based cosine similarity search via vector DB.
+- Sparse Retrieval (BM25): Keyword-based relevance scoring — fast, interpretable, no embeddings needed.
+
+Results from both are fused using algorithms like Reciprocal Rank Fusion (RRF) or weighted scoring (alpha blending). Hybrid search consistently outperforms either method alone.
+
+Reciprocal Rank Fusion (RRF)
+RRF merges ranked result lists from multiple retrieval methods: RRF_score(doc) = Σ 1/(k + rank_i), where k=60 is a smoothing constant and rank_i is the document's rank in each list. RRF is robust and does not require score normalization.
+
+Re-Ranking
+After initial retrieval, a cross-encoder model or LLM-as-judge re-ranks results by relevance. Cross-encoders take (query, document) pairs and output a relevance score. This is slower than bi-encoder retrieval but significantly more accurate.
+
+Advanced RAG Techniques
+- Query Expansion: Rewrite the query or generate multiple sub-queries to improve recall.
+- HyDE (Hypothetical Document Embeddings): Generate a hypothetical answer to the query, then embed and search — this shifts the embedding from "question space" to "answer space."
+- Contextual Compression: Use an LLM to extract only the relevant portions of retrieved chunks.
+- Self-RAG: The LLM decides when to retrieve, what to retrieve, and whether retrieved content is relevant.
+- RAPTOR: Recursively creates summaries at multiple levels of abstraction for hierarchical retrieval.
+- Parent-Child Retrieval: Retrieve small chunks for precision but return their parent chunks for full context.
+
+Metadata Filtering
+Attach rich metadata to chunks (source, topic, date, author, difficulty) and use structured filters during retrieval: "retrieve only chunks from source='transformers.txt' where difficulty='advanced'". This dramatically improves precision for domain-specific queries.
+
+Prompt Augmentation
+The retrieved chunks are injected into the LLM prompt as context:
+System: You are a helpful educational assistant. Use ONLY the following context to answer.
+Context: [retrieved chunks]
+User: [query]
+
+Evaluation of RAG Systems
+Key metrics for RAG evaluation:
+- Context Relevance: Are the retrieved chunks relevant to the query?
+- Answer Faithfulness: Is the generated answer grounded in the retrieved context?
+- Answer Relevance: Does the answer actually address the user's question?
+- Hallucination Rate: What fraction of claims are not supported by context?
+
+Frameworks: RAGAS, DeepEval, TruLens, and LangSmith all provide RAG-specific evaluation metrics.
+
+Challenges
+1. Chunking trade-offs: Too small = loss of context; too large = noisy retrieval.
+2. Retrieval quality: Embedding models may not capture domain-specific semantics well.
+3. Context window limits: Can only inject so many chunks before hitting the LLM's token limit.
+4. Latency: Retrieval + generation adds end-to-end latency vs. direct LLM calls.
+5. Knowledge freshness: Vector DBs must be re-indexed when source documents update.
+
+Applications
+RAG powers: enterprise knowledge bases, legal document search, medical record querying, code documentation assistants, customer support chatbots, and educational tutoring systems.
+
+Summary
+RAG combines the generalization power of LLMs with the precision of information retrieval. By anchoring responses in retrieved evidence, RAG systems are more accurate, up-to-date, and verifiable than pure LLM generation — making them the gold standard for knowledge-intensive AI applications.
